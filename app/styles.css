@@ -1,0 +1,685 @@
+/* ==========================================================================
+   Project Pulse — dashboard styles
+   Owner: Designer. Pure CSS, no build step, no external dependencies.
+
+   Contrast notes (WCAG 2.x, approximate ratios):
+   - Body text  #1a2233 on #f4f6fa / #ffffff  ≈ 15:1 / 16:1
+   - Muted text #4a5568 on #ffffff            ≈ 7.5:1
+   - Header text #ffffff on #14213d           ≈ 16:1; subtitle #d6deeb ≈ 12:1
+   - Badges: dark text on light tint, all ≥ 6.5:1 (see tokens below)
+   Status / priority are never color-only: text label + icon glyph + border.
+   ========================================================================== */
+
+/* ---------- Design tokens ---------- */
+:root {
+  /* Neutrals */
+  --color-bg: #f4f6fa;
+  --color-surface: #ffffff;
+  --color-text: #1a2233;
+  --color-text-muted: #4a5568;
+  --color-border: #d9dee7;
+  --color-header-bg: #14213d;
+  --color-header-text: #ffffff;
+  --color-header-muted: #d6deeb;
+
+  /* Interaction */
+  --color-accent: #1d4ed8;   /* links; 6.7:1 on white */
+  --color-focus: #1d4ed8;    /* focus ring; ≥ 3:1 against bg and surface */
+  --color-focus-on-dark: #ffd166;
+
+  /* Status: text / background / border (text on bg ≥ 6.5:1) */
+  --status-on-track-text: #11603a;
+  --status-on-track-bg: #e3f5ea;
+  --status-on-track-border: #2f9e63;
+
+  --status-at-risk-text: #7a4a00;
+  --status-at-risk-bg: #fff3d6;
+  --status-at-risk-border: #d99a1e;
+
+  --status-blocked-text: #9b1c1c;
+  --status-blocked-bg: #fde8e8;
+  --status-blocked-border: #dc4c4c;
+
+  --status-complete-text: #1e429f;
+  --status-complete-bg: #e1effe;
+  --status-complete-border: #3f7fe0;
+
+  --status-unknown-text: #374151;
+  --status-unknown-bg: #eef0f3;
+  --status-unknown-border: #8a94a6;
+
+  /* Summary accents on the dark header (decorative; labels carry meaning) */
+  --summary-on-track: #4ade80;
+  --summary-at-risk: #fbbf24;
+  --summary-blocked: #f87171;
+  --summary-complete: #60a5fa;
+  --summary-high: #fb923c;
+  --summary-total: #cbd5e1;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --text-xs: 0.75rem;    /* 12px — used only for bold uppercase labels */
+  --text-sm: 0.875rem;   /* 14px */
+  --text-base: 1rem;     /* 16px */
+  --text-lg: 1.125rem;   /* 18px */
+  --text-xl: 1.375rem;   /* 22px */
+  --text-2xl: 1.75rem;   /* 28px */
+  --text-3xl: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem);
+
+  /* Spacing (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Shape & depth */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(20, 33, 61, 0.06), 0 4px 12px rgba(20, 33, 61, 0.08);
+  --shadow-card-hover: 0 2px 4px rgba(20, 33, 61, 0.08), 0 10px 24px rgba(20, 33, 61, 0.14);
+
+  --container-max: 1200px;
+  --container-pad: clamp(1rem, 4vw, 2rem);
+}
+
+/* ---------- Base / reset ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+
+/* Make the [hidden] attribute win over any display rule below. */
+[hidden] {
+  display: none !important;
+}
+
+a {
+  color: var(--color-accent);
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* ---------- Focus ---------- */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.site-header :focus-visible {
+  outline-color: var(--color-focus-on-dark);
+}
+
+/* ---------- Utilities ---------- */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card-hover);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid var(--color-focus-on-dark);
+  outline-offset: 2px;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--container-pad);
+}
+
+/* ---------- Site header ---------- */
+.site-header {
+  color: var(--color-header-text);
+  background-color: var(--color-header-bg);
+  background-image: linear-gradient(135deg, #14213d 0%, #1f3566 100%);
+  padding-block: var(--space-6) var(--space-6);
+}
+
+.site-title {
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.site-title::before {
+  /* Decorative "pulse" dot */
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.4em;
+  vertical-align: 0.12em;
+  border-radius: 50%;
+  background: var(--summary-on-track);
+  box-shadow: 0 0 0 0.18em rgba(74, 222, 128, 0.25);
+}
+
+.site-subtitle {
+  margin-top: var(--space-2);
+  max-width: 60ch;
+  font-size: var(--text-lg);
+  color: var(--color-header-muted);
+}
+
+/* Summary strip */
+.summary {
+  list-style: none;
+  padding: 0;
+  margin-top: var(--space-5);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: var(--space-3);
+}
+
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-left: 4px solid var(--summary-total);
+  border-radius: var(--radius-sm);
+}
+
+.summary-item__count {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-item__label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-header-muted);
+}
+
+.summary-item--on-track { border-left-color: var(--summary-on-track); }
+.summary-item--at-risk { border-left-color: var(--summary-at-risk); }
+.summary-item--blocked { border-left-color: var(--summary-blocked); }
+.summary-item--complete { border-left-color: var(--summary-complete); }
+.summary-item--high-priority { border-left-color: var(--summary-high); }
+.summary-item--total { border-left-color: var(--summary-total); }
+
+/* ---------- Main ---------- */
+main {
+  flex: 1 0 auto;
+  padding-block: var(--space-6) var(--space-7);
+}
+
+main:focus {
+  outline: none;
+}
+
+.section-title {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  margin-bottom: var(--space-4);
+}
+
+/* ---------- State messages ---------- */
+.state-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--status-unknown-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.state-message::before {
+  flex: none;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.state-message--loading {
+  border-left-color: var(--status-complete-border);
+}
+
+.state-message--loading::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.2rem;
+  border: 2px solid var(--status-complete-bg);
+  border-top-color: var(--status-complete-text);
+  border-radius: 50%;
+  animation: pulse-spin 0.9s linear infinite;
+}
+
+.state-message--error {
+  color: var(--status-blocked-text);
+  background: var(--status-blocked-bg);
+  border-color: var(--status-blocked-border);
+  border-left-color: var(--status-blocked-text);
+}
+
+.state-message--error::before {
+  content: "\26A0"; /* ⚠ */
+  content: "\26A0" / "";
+}
+
+.state-message--empty {
+  border-left-color: var(--status-unknown-border);
+  color: var(--color-text-muted);
+}
+
+.state-message--empty::before {
+  content: "\2139"; /* ℹ */
+  content: "\2139" / "";
+}
+
+@keyframes pulse-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Dashboard grid ---------- */
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+@media (min-width: 600px) {
+  .dashboard {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+}
+
+@media (min-width: 1024px) {
+  .dashboard {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+}
+
+/* ---------- Project card ---------- */
+.project-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--status-unknown-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.project-card:hover,
+.project-card:focus-within {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* Status accent stripe (decorative; the badge label carries the meaning) */
+.project-card--on-track { border-top-color: var(--status-on-track-border); }
+.project-card--at-risk { border-top-color: var(--status-at-risk-border); }
+.project-card--blocked { border-top-color: var(--status-blocked-border); }
+.project-card--complete { border-top-color: var(--status-complete-border); }
+.project-card--unknown { border-top-color: var(--status-unknown-border); }
+
+.project-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.project-card__name {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.project-card__owner {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.project-card__owner::before {
+  content: "\1F464"; /* 👤 */
+  content: "\1F464" / "";
+  margin-right: var(--space-1);
+}
+
+.project-card__summary {
+  color: var(--color-text);
+}
+
+.project-card__activity {
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border-radius: var(--radius-sm);
+}
+
+.project-card__label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.project-card__activity-text {
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.project-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-top: auto; /* pin footer to card bottom so rows align */
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.project-card__updated {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Status badge ---------- */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  flex: none;
+  padding: 0.2em 0.7em;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--status-unknown-text);
+  background: var(--status-unknown-bg);
+  border: 1px solid var(--status-unknown-border);
+  border-radius: var(--radius-pill);
+}
+
+.status-badge::before {
+  font-size: 0.9em;
+  line-height: 1;
+  content: "?";
+  content: "?" / "";
+}
+
+.status-badge--on-track {
+  color: var(--status-on-track-text);
+  background: var(--status-on-track-bg);
+  border-color: var(--status-on-track-border);
+}
+.status-badge--on-track::before {
+  content: "\25CF"; /* ● */
+  content: "\25CF" / "";
+}
+
+.status-badge--at-risk {
+  color: var(--status-at-risk-text);
+  background: var(--status-at-risk-bg);
+  border-color: var(--status-at-risk-border);
+}
+.status-badge--at-risk::before {
+  content: "\25B2"; /* ▲ */
+  content: "\25B2" / "";
+}
+
+.status-badge--blocked {
+  color: var(--status-blocked-text);
+  background: var(--status-blocked-bg);
+  border-color: var(--status-blocked-border);
+}
+.status-badge--blocked::before {
+  content: "\25A0"; /* ■ */
+  content: "\25A0" / "";
+}
+
+.status-badge--complete {
+  color: var(--status-complete-text);
+  background: var(--status-complete-bg);
+  border-color: var(--status-complete-border);
+}
+.status-badge--complete::before {
+  content: "\2713"; /* ✓ */
+  content: "\2713" / "";
+}
+
+.status-badge--unknown {
+  color: var(--status-unknown-text);
+  background: var(--status-unknown-bg);
+  border-color: var(--status-unknown-border);
+  border-style: dashed;
+}
+
+/* ---------- Priority ---------- */
+/* Distinct from status badges: square-ish tag with a bar-level glyph, so
+   priority and status never look interchangeable. */
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.15em 0.6em;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--status-unknown-text);
+  background: var(--color-surface);
+  border: 1px solid var(--status-unknown-border);
+  border-radius: var(--radius-sm);
+}
+
+.priority::before {
+  content: "\2013"; /* – */
+  content: "\2013" / "";
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+.priority--high {
+  color: var(--status-blocked-text);
+  background: var(--status-blocked-bg);
+  border: 2px solid var(--status-blocked-text);
+  font-weight: 800;
+}
+.priority--high::before {
+  content: "\25B2\25B2"; /* ▲▲ */
+  content: "\25B2\25B2" / "";
+  font-size: 0.7em;
+}
+
+.priority--medium {
+  color: var(--status-at-risk-text);
+  background: var(--status-at-risk-bg);
+  border-color: var(--status-at-risk-border);
+}
+.priority--medium::before {
+  content: "\25B2"; /* ▲ */
+  content: "\25B2" / "";
+  font-size: 0.7em;
+}
+
+.priority--low {
+  color: var(--status-unknown-text);
+  background: var(--color-surface);
+  border-color: var(--status-unknown-border);
+}
+.priority--low::before {
+  content: "\25BD"; /* ▽ */
+  content: "\25BD" / "";
+  font-size: 0.7em;
+}
+
+.priority--unknown {
+  border-style: dashed;
+}
+
+/* ---------- Site footer ---------- */
+.site-footer {
+  flex-shrink: 0;
+  padding-block: var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 599px) {
+  .site-header {
+    padding-block: var(--space-5);
+  }
+
+  .site-subtitle {
+    font-size: var(--text-base);
+  }
+
+  .project-card {
+    padding: var(--space-4);
+  }
+}
+
+/* ---------- Motion preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .project-card,
+  .project-card:hover,
+  .project-card:focus-within {
+    transform: none;
+    transition: none;
+  }
+
+  .skip-link {
+    transition: none;
+  }
+}
+
+/* ---------- Windows High Contrast / forced colors ---------- */
+@media (forced-colors: active) {
+  .project-card,
+  .status-badge,
+  .priority,
+  .summary-item,
+  .state-message {
+    border: 1px solid CanvasText;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+}
+
+/* ---------- Print ---------- */
+@media print {
+  .skip-link {
+    display: none;
+  }
+
+  .site-header {
+    color: #000;
+    background: none;
+  }
+
+  .site-header .site-subtitle,
+  .summary-item__label {
+    color: #000;
+  }
+
+  .project-card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

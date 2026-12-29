@@ -1,0 +1,57 @@
+{
+  "projects": [
+    {
+      "name": "Aurora Search",
+      "owner": "Priya Natarajan",
+      "status": "on-track",
+      "recentActivity": "Merged the new ranking model behind a feature flag.",
+      "priority": "high",
+      "summary": "Faster, more relevant search across team docs. Good first issues are tagged in the tracker.",
+      "updated": "2026-12-22"
+    },
+    {
+      "name": "Beacon Notifications",
+      "owner": "Marcus Lee",
+      "status": "at-risk",
+      "recentActivity": "Delivery latency regressed after the queue migration; investigation underway.",
+      "priority": "high",
+      "summary": "Unified email and in-app alerts. Help wanted on load testing.",
+      "updated": "2026-12-20"
+    },
+    {
+      "name": "Cedar Design System",
+      "owner": "Sofia Alvarez",
+      "status": "complete",
+      "recentActivity": "Released v2.0 with accessible color tokens and focus styles.",
+      "priority": "medium",
+      "summary": "Shared components and tokens for every team app.",
+      "updated": "2026-12-15"
+    },
+    {
+      "name": "Delta Data Pipeline",
+      "owner": "Kenji Watanabe",
+      "status": "blocked",
+      "recentActivity": "Waiting on storage credentials from the platform team.",
+      "priority": "high",
+      "summary": "Nightly ingestion of usage metrics into the analytics warehouse.",
+      "updated": "2026-12-18"
+    },
+    {
+      "name": "Echo Docs Refresh",
+      "owner": "Amara Okafor",
+      "status": "on-track",
+      "recentActivity": "Rewrote the contributor quickstart and added screenshots.",
+      "priority": "low",
+      "summary": "Clearer onboarding docs for new contributors. Reviews welcome.",
+      "updated": "2026-12-27"
+    },
+    {
+      "name": "Fjord Mobile Beta",
+      "owner": "Elias Berg",
+      "status": "at-risk",
+      "recentActivity": "Beta testers reported login issues on older Android devices.",
+      "priority": "medium",
+      "updated": "2026-12-24"
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Project Pulse: a quick read on project owners, status, recent activity, and priority.">
+  <title>Project Pulse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to dashboard</a>
+
+  <header class="site-header">
+    <div class="container">
+      <h1 class="site-title">Project Pulse</h1>
+      <p class="site-subtitle">A quick read on who owns each project, where it stands, and what changed recently.</p>
+      <ul class="summary" aria-label="Project summary">
+        <li class="summary-item summary-item--total">
+          <span class="summary-item__count" data-summary="total">—</span>
+          <span class="summary-item__label">Total projects</span>
+        </li>
+        <li class="summary-item summary-item--on-track">
+          <span class="summary-item__count" data-summary="on-track">—</span>
+          <span class="summary-item__label">On track</span>
+        </li>
+        <li class="summary-item summary-item--at-risk">
+          <span class="summary-item__count" data-summary="at-risk">—</span>
+          <span class="summary-item__label">At risk</span>
+        </li>
+        <li class="summary-item summary-item--blocked">
+          <span class="summary-item__count" data-summary="blocked">—</span>
+          <span class="summary-item__label">Blocked</span>
+        </li>
+        <li class="summary-item summary-item--complete">
+          <span class="summary-item__count" data-summary="complete">—</span>
+          <span class="summary-item__label">Complete</span>
+        </li>
+        <li class="summary-item summary-item--high-priority">
+          <span class="summary-item__count" data-summary="high-priority">—</span>
+          <span class="summary-item__label">High priority</span>
+        </li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <h2 id="projects-heading" class="section-title">Projects</h2>
+    <div id="state-message" class="state-message state-message--loading" role="status" aria-live="polite">Loading projects…</div>
+    <section id="dashboard" class="dashboard" aria-labelledby="projects-heading"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Project Pulse · Sample data for Mona's team. Data loads from project-data.json.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var DATA_URL = 'project-data.json';
+      var PLACEHOLDER = '—';
+      var REQUIRED_FIELDS = ['name', 'owner', 'status', 'recentActivity', 'priority'];
+
+      var STATUS_LABELS = {
+        'on-track': 'On track',
+        'at-risk': 'At risk',
+        'blocked': 'Blocked',
+        'complete': 'Complete'
+      };
+
+      var PRIORITY_LABELS = {
+        'high': 'High priority',
+        'medium': 'Medium priority',
+        'low': 'Low priority'
+      };
+
+      var stateMessage = document.getElementById('state-message');
+      var dashboard = document.getElementById('dashboard');
+
+      function showState(kind, text) {
+        stateMessage.className = 'state-message state-message--' + kind;
+        stateMessage.textContent = text;
+        stateMessage.hidden = false;
+      }
+
+      function hideState() {
+        stateMessage.hidden = true;
+        stateMessage.textContent = '';
+      }
+
+      function hasText(value) {
+        return typeof value === 'string' && value.trim() !== '';
+      }
+
+      function textOrPlaceholder(value) {
+        return hasText(value) ? value.trim() : PLACEHOLDER;
+      }
+
+      function describeStatus(value) {
+        var key = hasText(value) ? value.trim().toLowerCase() : '';
+        if (Object.prototype.hasOwnProperty.call(STATUS_LABELS, key)) {
+          return { modifier: key, label: STATUS_LABELS[key] };
+        }
+        return { modifier: 'unknown', label: 'Unknown' };
+      }
+
+      function describePriority(value) {
+        var key = hasText(value) ? value.trim().toLowerCase() : '';
+        if (Object.prototype.hasOwnProperty.call(PRIORITY_LABELS, key)) {
+          return { modifier: key, label: PRIORITY_LABELS[key] };
+        }
+        return { modifier: 'unknown', label: 'Unknown priority' };
+      }
+
+      function isValidIsoDate(value) {
+        if (!hasText(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+          return false;
+        }
+        var date = new Date(value + 'T00:00:00Z');
+        return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+      }
+
+      function formatDate(value) {
+        var date = new Date(value + 'T00:00:00Z');
+        return date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          timeZone: 'UTC'
+        });
+      }
+
+      function warnAboutProject(project, index) {
+        var label = project && hasText(project.name) ? '"' + project.name + '"' : '#' + (index + 1);
+        if (project === null || typeof project !== 'object' || Array.isArray(project)) {
+          console.warn('Project Pulse: project ' + label + ' is not an object; rendering placeholders.');
+          return;
+        }
+        var missing = REQUIRED_FIELDS.filter(function (field) {
+          return !hasText(project[field]);
+        });
+        if (missing.length > 0) {
+          console.warn('Project Pulse: project ' + label + ' is missing required field(s): ' + missing.join(', '));
+        }
+        if (hasText(project.status) && describeStatus(project.status).modifier === 'unknown') {
+          console.warn('Project Pulse: project ' + label + ' has unknown status "' + project.status + '".');
+        }
+        if (hasText(project.priority) && describePriority(project.priority).modifier === 'unknown') {
+          console.warn('Project Pulse: project ' + label + ' has unknown priority "' + project.priority + '".');
+        }
+        if (project.updated !== undefined && !isValidIsoDate(project.updated)) {
+          console.warn('Project Pulse: project ' + label + ' has an invalid updated date (expected YYYY-MM-DD).');
+        }
+      }
+
+      function createElement(tagName, className, text) {
+        var element = document.createElement(tagName);
+        if (className) {
+          element.className = className;
+        }
+        if (text !== undefined) {
+          element.textContent = text;
+        }
+        return element;
+      }
+
+      function createProjectCard(rawProject, index) {
+        warnAboutProject(rawProject, index);
+        var project = (rawProject && typeof rawProject === 'object' && !Array.isArray(rawProject)) ? rawProject : {};
+        var status = describeStatus(project.status);
+        var priority = describePriority(project.priority);
+
+        var card = createElement('article', 'project-card project-card--' + status.modifier);
+
+        var header = createElement('header', 'project-card__header');
+        header.appendChild(createElement('h3', 'project-card__name', textOrPlaceholder(project.name)));
+        header.appendChild(createElement('span', 'status-badge status-badge--' + status.modifier, status.label));
+        card.appendChild(header);
+
+        var owner = createElement('p', 'project-card__owner');
+        owner.appendChild(createElement('span', 'visually-hidden', 'Owner: '));
+        owner.appendChild(document.createTextNode(textOrPlaceholder(project.owner)));
+        card.appendChild(owner);
+
+        if (hasText(project.summary)) {
+          card.appendChild(createElement('p', 'project-card__summary', project.summary.trim()));
+        }
+
+        var activity = createElement('div', 'project-card__activity');
+        activity.appendChild(createElement('span', 'project-card__label', 'Recent activity'));
+        activity.appendChild(createElement('p', 'project-card__activity-text', textOrPlaceholder(project.recentActivity)));
+        card.appendChild(activity);
+
+        var meta = createElement('footer', 'project-card__meta');
+        meta.appendChild(createElement('span', 'priority priority--' + priority.modifier, priority.label));
+        if (isValidIsoDate(project.updated)) {
+          var updated = createElement('time', 'project-card__updated', 'Updated ' + formatDate(project.updated));
+          updated.setAttribute('datetime', project.updated);
+          meta.appendChild(updated);
+        }
+        card.appendChild(meta);
+
+        return card;
+      }
+
+      function setSummary(key, value) {
+        var element = document.querySelector('[data-summary="' + key + '"]');
+        if (element) {
+          element.textContent = String(value);
+        }
+      }
+
+      function updateSummary(projects) {
+        var counts = { 'on-track': 0, 'at-risk': 0, 'blocked': 0, 'complete': 0 };
+        var highPriority = 0;
+        projects.forEach(function (project) {
+          var safeProject = project && typeof project === 'object' ? project : {};
+          var status = describeStatus(safeProject.status).modifier;
+          if (Object.prototype.hasOwnProperty.call(counts, status)) {
+            counts[status] += 1;
+          }
+          if (describePriority(safeProject.priority).modifier === 'high') {
+            highPriority += 1;
+          }
+        });
+        setSummary('total', projects.length);
+        Object.keys(counts).forEach(function (key) {
+          setSummary(key, counts[key]);
+        });
+        setSummary('high-priority', highPriority);
+      }
+
+      function renderProjects(projects) {
+        dashboard.textContent = '';
+        updateSummary(projects);
+
+        if (projects.length === 0) {
+          showState('empty', 'No projects to show yet. Add entries to the "projects" array in project-data.json.');
+          return;
+        }
+
+        var fragment = document.createDocumentFragment();
+        projects.forEach(function (project, index) {
+          fragment.appendChild(createProjectCard(project, index));
+        });
+        dashboard.appendChild(fragment);
+        hideState();
+      }
+
+      function loadProjects() {
+        if (window.location.protocol === 'file:') {
+          showState('error', 'Project Pulse must be served over HTTP to load its data. ' +
+            'In VS Code, open Run and Debug and start the "Run Project Pulse Dashboard" launch configuration.');
+          return;
+        }
+
+        showState('loading', 'Loading projects…');
+
+        fetch(DATA_URL)
+          .catch(function (networkError) {
+            throw new Error('Could not reach ' + DATA_URL + ' (' + networkError.message + '). Check that the server is running.');
+          })
+          .then(function (response) {
+            if (!response.ok) {
+              throw new Error('Could not load ' + DATA_URL + ' (HTTP ' + response.status + ').');
+            }
+            return response.text();
+          })
+          .then(function (body) {
+            var data;
+            try {
+              data = JSON.parse(body);
+            } catch (parseError) {
+              throw new Error(DATA_URL + ' contains invalid JSON (' + parseError.message + ').');
+            }
+            if (data === null || typeof data !== 'object' || !Object.prototype.hasOwnProperty.call(data, 'projects')) {
+              throw new Error(DATA_URL + ' is missing the top-level "projects" key.');
+            }
+            if (!Array.isArray(data.projects)) {
+              throw new Error('The "projects" value in ' + DATA_URL + ' must be an array.');
+            }
+            renderProjects(data.projects);
+          })
+          .catch(function (error) {
+            console.error('Project Pulse:', error);
+            dashboard.textContent = '';
+            showState('error', 'Unable to show projects. ' + error.message);
+          });
+      }
+
+      loadProjects();
+    })();
+  </script>
+</body>
+</html>
